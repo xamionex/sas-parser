@@ -1,6 +1,6 @@
-use crate::utils::{read_string, SaveError};
-use byteorder::{LittleEndian, ReadBytesExt};
-use std::io::{Cursor};
+use crate::utils::{read_string, write_string, SaveError};
+use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
+use std::io::{Cursor, Write};
 
 /// A single sprite part, as stored in the '.zsx' file (Part.Read in C#).
 #[derive(Debug, Clone)]
@@ -34,6 +34,12 @@ pub struct Frame {
 pub struct KeyFrame {
     /// Index into the 'CharDef::frames' list that this keyframe displays.
     pub frame_ref: i32,
+    /// How long this keyframe is shown (game ticks).
+    pub duration: i32,
+    /// Whether the engine interpolates from this keyframe to the next.
+    pub lerp: bool,
+    /// Script commands attached to this keyframe (preserved verbatim).
+    pub scripts: Vec<String>,
 }
 
 /// One named animation (a sequence of keyframes).
@@ -48,8 +54,13 @@ pub struct Animation {
 /// Mirrors 'Skellingtons.character.def.CharDef' (ReadShort path).
 #[derive(Debug, Clone)]
 pub struct CharDef {
+    /// File stem (set from the path when loaded from disk), used as a friendly id.
     pub name: String,
+    /// The path string stored inside the file (first field). Preserved for round-trip.
+    pub path: String,
     pub tex_name: String,
+    /// "specTex" flag stored after texName. Preserved for round-trip.
+    pub spec_tex: i32,
     pub animations: Vec<Animation>,
     /// Frames are stored in the order they appear in the file.
     /// A keyframe's 'frame_ref' directly indexes into this vector.
@@ -99,9 +110,9 @@ impl CharDef {
         let mut r = Cursor::new(data);
 
         // header
-        let _path     = read_string(&mut r)?;
+        let path     = read_string(&mut r)?;
         let tex_name = read_string(&mut r)?;
-        let _spec_tex = r.read_i32::<LittleEndian>()?;
+        let spec_tex = r.read_i32::<LittleEndian>()?;
 
         // animations
         let anim_count = r.read_i32::<LittleEndian>()?;
@@ -129,15 +140,16 @@ impl CharDef {
 
             for _ in 0..kf_count {
                 let frame_ref = r.read_i32::<LittleEndian>()?;
-                let _duration = r.read_i32::<LittleEndian>()?;
-                let _lerp     = r.read_u8()?;
+                let duration  = r.read_i32::<LittleEndian>()?;
+                let lerp      = r.read_u8()? != 0;
 
                 let script_count = r.read_u8()?;
+                let mut scripts = Vec::with_capacity(script_count as usize);
                 for _ in 0..script_count {
-                    let _script = read_string(&mut r)?;
+                    scripts.push(read_string(&mut r)?);
                 }
 
-                key_frames.push(KeyFrame { frame_ref });
+                key_frames.push(KeyFrame { frame_ref, duration, lerp, scripts });
             }
 
             animations.push(Animation { name: anim_name, key_frames });
@@ -201,7 +213,56 @@ impl CharDef {
             frames.push(Frame { parts });
         }
 
-        Ok(CharDef { name, tex_name, animations, frames })
+        Ok(CharDef { name, path, tex_name, spec_tex, animations, frames })
+    }
+
+    /// Serialize back to the '.zsx' byte format (mirrors the game's CharDef writer).
+    ///
+    /// Empty-named animations and absent frames are not emitted: the game compacts both on
+    /// read (and mis-indexes if they exist), so valid files never contain them. Every stored
+    /// animation/frame is written, with frames flagged present.
+    pub fn to_bytes(&self) -> Result<Vec<u8>, SaveError> {
+        let mut buf: Vec<u8> = Vec::new();
+
+        write_string(&mut buf, &self.path)?;
+        write_string(&mut buf, &self.tex_name)?;
+        buf.write_i32::<LittleEndian>(self.spec_tex)?;
+
+        // animations
+        buf.write_i32::<LittleEndian>(self.animations.len() as i32)?;
+        for anim in &self.animations {
+            write_string(&mut buf, &anim.name)?;
+            // The game only reads the rest of an entry when the name is non-empty; a stored
+            // animation always has a name, so we always emit its keyframes here.
+            buf.write_i32::<LittleEndian>(anim.key_frames.len() as i32)?;
+            for kf in &anim.key_frames {
+                buf.write_i32::<LittleEndian>(kf.frame_ref)?;
+                buf.write_i32::<LittleEndian>(kf.duration)?;
+                buf.write_u8(if kf.lerp { 1 } else { 0 })?;
+                buf.write_u8(kf.scripts.len() as u8)?;
+                for s in &kf.scripts {
+                    write_string(&mut buf, s)?;
+                }
+            }
+        }
+
+        // frames
+        buf.write_i32::<LittleEndian>(self.frames.len() as i32)?;
+        for frame in &self.frames {
+            buf.write_u8(1)?; // exists
+            buf.write_i32::<LittleEndian>(frame.parts.len() as i32)?;
+            for part in &frame.parts {
+                part.write(&mut buf)?;
+            }
+        }
+
+        Ok(buf)
+    }
+
+    /// Write the '.zsx' bytes to a file on disk.
+    pub fn save_to_path(&self, path: &std::path::Path) -> Result<(), SaveError> {
+        let bytes = self.to_bytes()?;
+        std::fs::write(path, bytes).map_err(|e| SaveError::Io(e.into()))
     }
 
     /// Open and parse a '.zsx' file directly from disk.
@@ -234,5 +295,25 @@ impl CharDef {
         } else {
             Some(&self.frames[idx])
         }
+    }
+}
+
+impl Part {
+    /// Serialize one part (mirrors the game's Part.Write).
+    fn write<W: Write>(&self, w: &mut W) -> Result<(), SaveError> {
+        w.write_i32::<LittleEndian>(self.idx)?;
+        w.write_f32::<LittleEndian>(self.location.0)?;
+        w.write_f32::<LittleEndian>(self.location.1)?;
+        w.write_f32::<LittleEndian>(self.rotation)?;
+        w.write_f32::<LittleEndian>(self.scaling.0)?;
+        w.write_f32::<LittleEndian>(self.scaling.1)?;
+        w.write_i32::<LittleEndian>(self.flip)?;
+        w.write_i32::<LittleEndian>(self.parent)?;
+        if self.parent > -1 {
+            w.write_f32::<LittleEndian>(self.parent_loc_offset.0)?;
+            w.write_f32::<LittleEndian>(self.parent_loc_offset.1)?;
+            w.write_f32::<LittleEndian>(self.parent_rotation_offset)?;
+        }
+        Ok(())
     }
 }

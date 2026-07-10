@@ -94,6 +94,21 @@ pub fn write_string<W: Write>(writer: &mut W, s: &str) -> io::Result<()> {
     writer.write_all(bytes)
 }
 
+/// Read a length-prefixed string as raw bytes (lossless).
+/// Use this where names may contain non-UTF-8 bytes that must survive a round-trip.
+pub fn read_bytes_string<R: Read>(reader: &mut R) -> io::Result<Vec<u8>> {
+    let len = read_7bit_encoded_int(reader)? as usize;
+    let mut buf = vec![0u8; len];
+    reader.read_exact(&mut buf)?;
+    Ok(buf)
+}
+
+/// Write a length-prefixed string from raw bytes (lossless counterpart of `read_bytes_string`).
+pub fn write_bytes_string<W: Write>(writer: &mut W, bytes: &[u8]) -> io::Result<()> {
+    write_7bit_encoded_int(writer, bytes.len() as u32)?;
+    writer.write_all(bytes)
+}
+
 /// XOR every byte in a slice with a given value.
 pub fn xor_data(data: &mut [u8], xor_value: i32) {
     let xor = xor_value as u8;
