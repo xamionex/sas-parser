@@ -11,3 +11,10 @@ image = "0.25.10"
 xnb = { git = "https://github.com/xamionex/xnb-rs.git" }
 serde_json = "1.0.149"
 serde = { version = "1.0.228", features = ["derive"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
