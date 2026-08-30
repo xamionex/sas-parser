@@ -31,7 +31,9 @@ macro_rules! log_monster {
 }
 
 pub mod cosmetics;
+pub mod dialog;
 pub mod loot_catalog;
+pub mod map;
 pub mod loot_names;
 pub mod monster_catalog;
 pub mod skilltree;
