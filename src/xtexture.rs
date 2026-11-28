@@ -1,5 +1,5 @@
 use crate::subflags::SubFlagDefCatalog;
-use crate::utils::{read_bytes_string, read_string_lossy, write_bytes_string, SaveError};
+use crate::utils::{SaveError, read_bytes_string, read_string_lossy, write_bytes_string};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
@@ -184,13 +184,16 @@ impl XSubFlagRaw {
 
     fn write<W: Write>(&self, w: &mut W, flag_defs: &SubFlagDefCatalog) -> Result<(), SaveError> {
         w.write_i32::<LittleEndian>(self.flag_def_idx)?;
-        let def = flag_defs.defs.get(self.flag_def_idx as usize).ok_or_else(|| {
-            SaveError::InvalidData(format!(
-                "Flag def index {} out of range (max {})",
-                self.flag_def_idx,
-                flag_defs.defs.len()
-            ))
-        })?;
+        let def = flag_defs
+            .defs
+            .get(self.flag_def_idx as usize)
+            .ok_or_else(|| {
+                SaveError::InvalidData(format!(
+                    "Flag def index {} out of range (max {})",
+                    self.flag_def_idx,
+                    flag_defs.defs.len()
+                ))
+            })?;
         if def.has_vec {
             w.write_f32::<LittleEndian>(self.vector.0)?;
             w.write_f32::<LittleEndian>(self.vector.1)?;
@@ -313,10 +316,7 @@ impl XTextureRaw {
                 subflags.push(XSubFlagRaw::read(r, flag_defs)?);
             }
             let (char_ref, flags) = match texture_type {
-                1 => (
-                    r.read_i32::<LittleEndian>()?,
-                    r.read_i32::<LittleEndian>()?,
-                ),
+                1 => (r.read_i32::<LittleEndian>()?, r.read_i32::<LittleEndian>()?),
                 2 | 4 => (0, r.read_i32::<LittleEndian>()?),
                 _ => (0, 0),
             };
@@ -447,10 +447,7 @@ impl MasterTextures {
 }
 
 /// Skips one XSpriteSubFlag in the stream, advancing the cursor correctly.
-fn skip_subflag(
-    r: &mut Cursor<&[u8]>,
-    catalog: &SubFlagDefCatalog,
-) -> Result<(), SaveError> {
+fn skip_subflag(r: &mut Cursor<&[u8]>, catalog: &SubFlagDefCatalog) -> Result<(), SaveError> {
     let def_idx = r.read_i32::<LittleEndian>()? as usize;
     if def_idx >= catalog.defs.len() {
         return Err(SaveError::InvalidData(format!(

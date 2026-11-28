@@ -3,7 +3,7 @@ use crate::types::equipment::Equipment;
 use crate::types::flags::PlayerFlags;
 use crate::types::serializable::BinarySerializable;
 use crate::types::stats::Stats;
-use crate::utils::{read_string, write_string, xor_data, SaveError};
+use crate::utils::{SaveError, read_string, write_string, xor_data};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use md5;
 use std::io::{Cursor, Write};
@@ -200,11 +200,11 @@ impl SaveData {
         self.to_bytes_internal(None)
     }
 
-    /// Convert the save to a vanilla format with the given target version (≤100).
+    /// Convert the save to a vanilla format with the given target version (<=100).
     pub fn to_vanilla_bytes(&self, target_version: i32) -> Result<Vec<u8>, SaveError> {
         if target_version > 100 {
             return Err(SaveError::InvalidData(
-                "Vanilla version must be ≤ 100".to_string(),
+                "Vanilla version must be <= 100".to_string(),
             ));
         }
         self.to_bytes_internal(Some(target_version))

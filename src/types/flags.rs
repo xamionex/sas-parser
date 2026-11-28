@@ -1,6 +1,6 @@
 use crate::types::ng_level;
 use crate::types::serializable::BinarySerializable;
-use crate::utils::{read_string, write_string, SaveError};
+use crate::utils::{SaveError, read_string, write_string};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::io::{Read, Write};
 

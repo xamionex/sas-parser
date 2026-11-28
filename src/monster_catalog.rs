@@ -1,4 +1,4 @@
-use crate::utils::{read_string, write_string, SaveError};
+use crate::utils::{SaveError, read_string, write_string};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::collections::HashMap;
 use std::fs;

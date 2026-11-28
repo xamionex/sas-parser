@@ -15,4 +15,3 @@ pub use crime::CrimeCatalog;
 pub use eye::EyeCatalog;
 pub use hair::HairCatalog;
 pub use sex::SexCatalog;
-

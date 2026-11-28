@@ -1,5 +1,5 @@
-use std::io::{self, Cursor, Read, Write};
 use byteorder::ReadBytesExt;
+use std::io::{self, Cursor, Read, Write};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -8,10 +8,14 @@ pub enum SaveError {
     Io(#[from] io::Error),
     #[error("Invalid save version: {0}")]
     InvalidVersion(i32),
+    #[error("Invalid save magic: {0}")]
+    InvalidMagic(i32),
     #[error("Hash mismatch")]
     HashMismatch,
     #[error("Invalid data: {0}")]
     InvalidData(String),
+    #[error("JSON error: {0}")]
+    Json(#[from] serde_json::Error),
 }
 
 /// Read a 7-bit encoded integer (as used by BinaryReader.WriteString).

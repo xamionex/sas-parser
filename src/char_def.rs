@@ -1,13 +1,13 @@
-use crate::utils::{read_string, write_string, SaveError};
+use crate::utils::{SaveError, read_string, write_string};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::io::{Cursor, Write};
 
 /// A single sprite part, as stored in the '.zsx' file (Part.Read in C#).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Part {
-    /// Tile index on the sprite sheet (≥ 0 = valid, < 0 = hidden).
+    /// Tile index on the sprite sheet (>= 0 = valid, < 0 = hidden).
     pub idx: i32,
-    /// Position of the part's centre in local (character) space.
+    /// Position of the part's center in local (character) space.
     pub location: (f32, f32),
     /// Rotation in radians.
     pub rotation: f32,
@@ -17,9 +17,9 @@ pub struct Part {
     pub flip: i32,
     /// Parent part index (-1 = root).
     pub parent: i32,
-    /// Offset from parent in parent-local space (only meaningful when parent ≥ 0).
+    /// Offset from parent in parent-local space (only meaningful when parent >= 0).
     pub parent_loc_offset: (f32, f32),
-    /// Rotation offset relative to parent (only meaningful when parent ≥ 0).
+    /// Rotation offset relative to parent (only meaningful when parent >= 0).
     pub parent_rotation_offset: f32,
 }
 
@@ -78,7 +78,7 @@ impl CharDef {
     ///
     /// i32      anim_count
     /// for each animation:
-    ///   string   name               // empty ⟹ skip rest of this entry
+    ///   string   name               // empty => skip rest of this entry
     ///   i32      keyframe_count
     ///   for each keyframe:
     ///     i32    frameRef
@@ -89,7 +89,7 @@ impl CharDef {
     ///
     /// i32      frame_count
     /// for each k in 0..frame_count:
-    ///   bool   exists              // 1 byte, false ⟹ frame k is absent
+    ///   bool   exists              // 1 byte, false => frame k is absent
     ///   if exists:
     ///     i32  parts_count
     ///     for each part (Part.Read):
@@ -110,16 +110,17 @@ impl CharDef {
         let mut r = Cursor::new(data);
 
         // header
-        let path     = read_string(&mut r)?;
+        let path = read_string(&mut r)?;
         let tex_name = read_string(&mut r)?;
         let spec_tex = r.read_i32::<LittleEndian>()?;
 
         // animations
         let anim_count = r.read_i32::<LittleEndian>()?;
         if anim_count < 0 || anim_count > 2_000 {
-            return Err(SaveError::InvalidData(
-                format!("Implausible animation count {}", anim_count),
-            ));
+            return Err(SaveError::InvalidData(format!(
+                "Implausible animation count {}",
+                anim_count
+            )));
         }
         let mut animations = Vec::with_capacity(anim_count as usize);
 
@@ -132,16 +133,17 @@ impl CharDef {
 
             let kf_count = r.read_i32::<LittleEndian>()?;
             if kf_count < 0 || kf_count > 10_000 {
-                return Err(SaveError::InvalidData(
-                    format!("Implausible keyframe count {}", kf_count),
-                ));
+                return Err(SaveError::InvalidData(format!(
+                    "Implausible keyframe count {}",
+                    kf_count
+                )));
             }
             let mut key_frames = Vec::with_capacity(kf_count as usize);
 
             for _ in 0..kf_count {
                 let frame_ref = r.read_i32::<LittleEndian>()?;
-                let duration  = r.read_i32::<LittleEndian>()?;
-                let lerp      = r.read_u8()? != 0;
+                let duration = r.read_i32::<LittleEndian>()?;
+                let lerp = r.read_u8()? != 0;
 
                 let script_count = r.read_u8()?;
                 let mut scripts = Vec::with_capacity(script_count as usize);
@@ -149,18 +151,27 @@ impl CharDef {
                     scripts.push(read_string(&mut r)?);
                 }
 
-                key_frames.push(KeyFrame { frame_ref, duration, lerp, scripts });
+                key_frames.push(KeyFrame {
+                    frame_ref,
+                    duration,
+                    lerp,
+                    scripts,
+                });
             }
 
-            animations.push(Animation { name: anim_name, key_frames });
+            animations.push(Animation {
+                name: anim_name,
+                key_frames,
+            });
         }
 
         // frames
         let frame_count = r.read_i32::<LittleEndian>()?;
         if frame_count < 0 || frame_count > 20_000 {
-            return Err(SaveError::InvalidData(
-                format!("Implausible frame count {}", frame_count),
-            ));
+            return Err(SaveError::InvalidData(format!(
+                "Implausible frame count {}",
+                frame_count
+            )));
         }
         let mut frames = Vec::new();
 
@@ -173,25 +184,26 @@ impl CharDef {
 
             let parts_count = r.read_i32::<LittleEndian>()?;
             if parts_count < 0 || parts_count > 32 {
-                return Err(SaveError::InvalidData(
-                    format!("Implausible parts count {} at frame index {}", parts_count, _k),
-                ));
+                return Err(SaveError::InvalidData(format!(
+                    "Implausible parts count {} at frame index {}",
+                    parts_count, _k
+                )));
             }
 
             let mut parts = Vec::with_capacity(parts_count as usize);
             for _ in 0..parts_count {
-                let idx       = r.read_i32::<LittleEndian>()?;
-                let loc_x     = r.read_f32::<LittleEndian>()?;
-                let loc_y     = r.read_f32::<LittleEndian>()?;
-                let rotation  = r.read_f32::<LittleEndian>()?;
-                let scale_x   = r.read_f32::<LittleEndian>()?;
-                let scale_y   = r.read_f32::<LittleEndian>()?;
-                let flip      = r.read_i32::<LittleEndian>()?;
-                let parent    = r.read_i32::<LittleEndian>()?;
+                let idx = r.read_i32::<LittleEndian>()?;
+                let loc_x = r.read_f32::<LittleEndian>()?;
+                let loc_y = r.read_f32::<LittleEndian>()?;
+                let rotation = r.read_f32::<LittleEndian>()?;
+                let scale_x = r.read_f32::<LittleEndian>()?;
+                let scale_y = r.read_f32::<LittleEndian>()?;
+                let flip = r.read_i32::<LittleEndian>()?;
+                let parent = r.read_i32::<LittleEndian>()?;
 
                 let (parent_loc_offset, parent_rotation_offset) = if parent > -1 {
-                    let ox  = r.read_f32::<LittleEndian>()?;
-                    let oy  = r.read_f32::<LittleEndian>()?;
+                    let ox = r.read_f32::<LittleEndian>()?;
+                    let oy = r.read_f32::<LittleEndian>()?;
                     let rot = r.read_f32::<LittleEndian>()?;
                     ((ox, oy), rot)
                 } else {
@@ -213,7 +225,14 @@ impl CharDef {
             frames.push(Frame { parts });
         }
 
-        Ok(CharDef { name, path, tex_name, spec_tex, animations, frames })
+        Ok(CharDef {
+            name,
+            path,
+            tex_name,
+            spec_tex,
+            animations,
+            frames,
+        })
     }
 
     /// Serialize back to the '.zsx' byte format (mirrors the game's CharDef writer).
@@ -281,7 +300,9 @@ impl CharDef {
     /// Looks for an animation named "idle", falls back to animation[0],
     /// and returns the frame referenced by its first keyframe.
     pub fn idle_frame(&self) -> Option<&Frame> {
-        let anim = self.animations.iter()
+        let anim = self
+            .animations
+            .iter()
             .find(|a| a.name == "idle")
             .or_else(|| self.animations.first())?;
 
@@ -290,7 +311,11 @@ impl CharDef {
 
         // If the index is out of bounds (shouldn't happen, but be safe), fall back to the first frame.
         if idx >= self.frames.len() {
-            eprintln!("Idle frame_ref {} out of {} frames, using first frame", idx, self.frames.len());
+            eprintln!(
+                "Idle frame_ref {} out of {} frames, using first frame",
+                idx,
+                self.frames.len()
+            );
             self.frames.first()
         } else {
             Some(&self.frames[idx])

@@ -86,6 +86,19 @@ pub fn get_subtype_name(type_: i32, sub_type: i32) -> &'static str {
     }
 }
 
+/// Get the number of valid subtype indices for a loot type.
+pub fn get_subtype_count(type_: i32) -> i32 {
+    match type_ {
+        0 => 4,
+        1 => 23,
+        2 => 9,
+        3 => 3,
+        4 | 5 | 7 | 8 => 1,
+        6 => 7,
+        _ => 0,
+    }
+}
+
 /// Get the total number of defined flags for a loot type.
 /// Based on GetFlagCount() from each LootCategory subclass in the decompilation.
 pub fn get_loot_flag_count(type_: i32) -> i32 {

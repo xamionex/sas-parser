@@ -1,4 +1,4 @@
-//! Types for working with Salt and Sacrifice save data.
+//! Types for working with Salt and Sanctuary save data.
 
 pub mod bestiary;
 pub mod equipment;
@@ -17,4 +17,3 @@ pub use item::Item;
 pub use save_data::SaveData;
 pub use serializable::BinarySerializable;
 pub use stats::Stats;
-

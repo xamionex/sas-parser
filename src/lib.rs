@@ -32,18 +32,21 @@ macro_rules! log_monster {
 
 pub mod cosmetics;
 pub mod dialog;
+pub mod game;
 pub mod loot_catalog;
-pub mod map;
 pub mod loot_names;
+pub mod map;
 pub mod monster_catalog;
+pub mod sas1;
 pub mod skilltree;
 mod utils;
 pub mod xnb_loader;
 
-pub mod types;
 pub mod char_def;
-pub mod subflags;
-pub mod xtexture;
 pub mod monster_names;
+pub mod subflags;
+pub mod types;
+pub mod xtexture;
 
+pub use game::{Edition, Game, GameSave, detect_game_folder, detect_save_game};
 pub use types::{Bestiary, BestiaryBeast, Equipment, Item, PlayerFlags, SaveData, Stats};

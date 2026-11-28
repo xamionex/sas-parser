@@ -1,5 +1,5 @@
-use crate::utils::{read_string, SaveError};
-use byteorder::{ReadBytesExt, LittleEndian};
+use crate::utils::{SaveError, read_string};
+use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::{Cursor, Read};
 
 /// Mirrors Cartographer.TextureSheet.subflags.SubFlagDef
@@ -34,7 +34,17 @@ impl SubFlagDef {
             let s1 = read_string(reader)?;
             item_list.push((s0, s1));
         }
-        Ok(SubFlagDef { name, has_vec, has_rotation, has_flip, index_type0, index_type1, meta, options, item_list })
+        Ok(SubFlagDef {
+            name,
+            has_vec,
+            has_rotation,
+            has_flip,
+            index_type0,
+            index_type1,
+            meta,
+            options,
+            item_list,
+        })
     }
 }
 

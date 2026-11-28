@@ -1,4 +1,4 @@
-use crate::utils::{read_string, write_string, SaveError};
+use crate::utils::{SaveError, read_string, write_string};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::io::Cursor;
 
@@ -178,7 +178,10 @@ mod tests {
 
     #[test]
     fn roundtrip_dialog() {
-        let data = std::fs::read("/home/petar/.local/share/Steam/steamapps/common/Project Mage/Dialog/data/dialog.zdx").unwrap();
+        let data = std::fs::read(
+            "/home/petar/.local/share/Steam/steamapps/common/Project Mage/Dialog/data/dialog.zdx",
+        )
+        .unwrap();
         let cat = DialogCatalog::load_from_bytes(&data).unwrap();
         assert_eq!(cat.npcs.len(), 63);
         let merchant = cat.find_npc("merchant").unwrap();

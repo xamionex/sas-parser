@@ -1,5 +1,5 @@
 use crate::subflags::SubFlagDefCatalog;
-use crate::utils::{read_string, SaveError};
+use crate::utils::{SaveError, read_string};
 use crate::xtexture::MasterTextures;
 use byteorder::{LittleEndian, ReadBytesExt};
 use std::io::Cursor;
@@ -145,10 +145,7 @@ mod tests {
             &flag_defs,
         )
         .unwrap();
-        let data = std::fs::read(
-            std::path::Path::new(game).join("Map/data/camp.zax"),
-        )
-        .unwrap();
+        let data = std::fs::read(std::path::Path::new(game).join("Map/data/camp.zax")).unwrap();
         let map = MapData::load_from_bytes(&data, &master, &flag_defs).unwrap();
         assert!(map.entities.iter().any(|e| e.texture == "merchant"));
         assert!(map.entities.iter().any(|e| e.texture == "smith"));
