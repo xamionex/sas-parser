@@ -8,6 +8,7 @@ pub mod names;
 pub mod progression;
 pub mod save_data;
 pub mod skilltree;
+pub mod skilltree_ext;
 pub mod sprite;
 pub mod texture_sheet;
 
@@ -25,4 +26,8 @@ pub use save_data::{
     SaveData, SaveSlot, Stats,
 };
 pub use skilltree::{SkillImg, SkillNode, SkillTreeCatalog};
+pub use skilltree_ext::{
+    SKILLTREE_EXT_FILE, SKILLTREE_SCHEMA_VERSION, SkillAffixExt, SkillNodeExt, SkillTreeExtFile,
+    effective_max_level, extension_for_node, extension_key, parse_extension_key,
+};
 pub use texture_sheet::{SpriteCell, TextureSheet, TextureSheetCatalog};

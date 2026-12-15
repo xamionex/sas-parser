@@ -22,8 +22,17 @@ pub struct SkillNode {
     pub img: i32,
 }
 
-/// Names of the node types, from the constants in the game's `SkillNode`.
-const NODE_TYPE_NAMES: [&str; 29] = [
+/// Creed item node types added by the extended node set.
+pub const NODE_TYPE_CREED_1: i32 = 29;
+pub const NODE_TYPE_CREED_2: i32 = 30;
+pub const NODE_TYPE_CREED_3: i32 = 31;
+pub const NODE_TYPE_CREED_4: i32 = 32;
+pub const NODE_TYPE_VIT: i32 = 33;
+pub const NODE_TYPE_LUCK: i32 = 34;
+pub const NODE_TYPE_COUNT: usize = 35;
+
+/// Names of the node types, from the constants in the game's `SkillNode` plus the extended set.
+pub const NODE_TYPE_NAMES: [&str; NODE_TYPE_COUNT] = [
     "Sword class",
     "Axe class (unused)",
     "Mace class",
@@ -53,25 +62,44 @@ const NODE_TYPE_NAMES: [&str; 29] = [
     "Magic class",
     "Wand class",
     "Light armor class",
+    "Creed 1",
+    "Creed 2",
+    "Creed 3",
+    "Creed 4",
+    "Vitality",
+    "Luck",
 ];
+
+/// Display name of a node type index, including the extended node types.
+pub fn node_type_name(node_type: i32) -> &'static str {
+    NODE_TYPE_NAMES
+        .get(node_type.max(0) as usize)
+        .copied()
+        .unwrap_or("Unknown")
+}
 
 impl SkillNode {
     /// What this node grants, such as "Strength" or "Sword class".
     pub fn type_name(&self) -> &'static str {
-        NODE_TYPE_NAMES
-            .get(self.node_type.max(0) as usize)
-            .copied()
-            .unwrap_or("Unknown")
+        node_type_name(self.node_type)
     }
 
     pub fn max_unlock(&self) -> i32 {
         if self.cost > 1 {
             1
-        } else if (17..=22).contains(&self.node_type) {
+        } else if (17..=22).contains(&self.node_type)
+            || self.node_type == NODE_TYPE_VIT
+            || self.node_type == NODE_TYPE_LUCK
+        {
             5
         } else {
             1
         }
+    }
+
+    /// True when this node uses one of the extended node types beyond the 29 vanilla ones.
+    pub fn is_extended_type(&self) -> bool {
+        self.node_type >= NODE_TYPE_CREED_1
     }
 }
 
@@ -101,11 +129,13 @@ fn write_string<W: Write>(writer: &mut W, value: &str) -> Result<(), SaveError> 
 }
 
 impl SkillTreeCatalog {
-    pub fn load(path: &Path, enhanced: bool) -> Result<Self, SaveError> {
-        Self::from_bytes(&fs::read(path)?, enhanced)
+    /// Load a skill tree file. Both variants keep the trailing background image block; the game
+    /// ignores it for enhanced trees, but the editor preserves it so saves are lossless.
+    pub fn load(path: &Path) -> Result<Self, SaveError> {
+        Self::from_bytes(&fs::read(path)?)
     }
 
-    pub fn from_bytes(data: &[u8], enhanced: bool) -> Result<Self, SaveError> {
+    pub fn from_bytes(data: &[u8]) -> Result<Self, SaveError> {
         let mut reader = Cursor::new(data);
         let count = reader.read_i32::<LittleEndian>()?;
         if count < 0 || count > 100_000 {
@@ -155,31 +185,28 @@ impl SkillTreeCatalog {
             });
         }
 
-        let mut imgs = Vec::new();
-        if !enhanced {
-            let img_count = reader.read_i32::<LittleEndian>()?;
-            if img_count < 0 || img_count > 100_000 {
-                return Err(SaveError::InvalidData(format!(
-                    "invalid skill image count {img_count}"
-                )));
-            }
-            imgs.reserve(img_count as usize);
-            for _ in 0..img_count {
-                imgs.push(SkillImg {
-                    img: reader.read_i32::<LittleEndian>()?,
-                    loc_x: reader.read_f32::<LittleEndian>()?,
-                    loc_y: reader.read_f32::<LittleEndian>()?,
-                    rotation: reader.read_f32::<LittleEndian>()?,
-                    scale_x: reader.read_f32::<LittleEndian>()?,
-                    scale_y: reader.read_f32::<LittleEndian>()?,
-                });
-            }
+        let img_count = reader.read_i32::<LittleEndian>()?;
+        if img_count < 0 || img_count > 100_000 {
+            return Err(SaveError::InvalidData(format!(
+                "invalid skill image count {img_count}"
+            )));
+        }
+        let mut imgs = Vec::with_capacity(img_count as usize);
+        for _ in 0..img_count {
+            imgs.push(SkillImg {
+                img: reader.read_i32::<LittleEndian>()?,
+                loc_x: reader.read_f32::<LittleEndian>()?,
+                loc_y: reader.read_f32::<LittleEndian>()?,
+                rotation: reader.read_f32::<LittleEndian>()?,
+                scale_x: reader.read_f32::<LittleEndian>()?,
+                scale_y: reader.read_f32::<LittleEndian>()?,
+            });
         }
 
         Ok(SkillTreeCatalog { nodes, imgs })
     }
 
-    pub fn to_bytes(&self, enhanced: bool) -> Result<Vec<u8>, SaveError> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>, SaveError> {
         let mut out = Vec::new();
         out.write_i32::<LittleEndian>(self.nodes.len() as i32)?;
         for node in &self.nodes {
@@ -217,22 +244,20 @@ impl SkillTreeCatalog {
             out.write_f32::<LittleEndian>(node.loc_y)?;
             out.write_i32::<LittleEndian>(node.img)?;
         }
-        if !enhanced {
-            out.write_i32::<LittleEndian>(self.imgs.len() as i32)?;
-            for img in &self.imgs {
-                out.write_i32::<LittleEndian>(img.img)?;
-                out.write_f32::<LittleEndian>(img.loc_x)?;
-                out.write_f32::<LittleEndian>(img.loc_y)?;
-                out.write_f32::<LittleEndian>(img.rotation)?;
-                out.write_f32::<LittleEndian>(img.scale_x)?;
-                out.write_f32::<LittleEndian>(img.scale_y)?;
-            }
+        out.write_i32::<LittleEndian>(self.imgs.len() as i32)?;
+        for img in &self.imgs {
+            out.write_i32::<LittleEndian>(img.img)?;
+            out.write_f32::<LittleEndian>(img.loc_x)?;
+            out.write_f32::<LittleEndian>(img.loc_y)?;
+            out.write_f32::<LittleEndian>(img.rotation)?;
+            out.write_f32::<LittleEndian>(img.scale_x)?;
+            out.write_f32::<LittleEndian>(img.scale_y)?;
         }
         Ok(out)
     }
 
-    pub fn save(&self, path: &Path, enhanced: bool) -> Result<(), SaveError> {
-        fs::write(path, self.to_bytes(enhanced)?)?;
+    pub fn save(&self, path: &Path) -> Result<(), SaveError> {
+        fs::write(path, self.to_bytes()?)?;
         Ok(())
     }
 }
@@ -264,5 +289,80 @@ mod type_name_tests {
         assert_eq!(node(22).type_name(), "Will");
         assert_eq!(node(0).type_name(), "Sword class");
         assert_eq!(node(99).type_name(), "Unknown");
+        for node_type in [NODE_TYPE_VIT, NODE_TYPE_LUCK] {
+            assert_eq!(node(node_type).max_unlock(), 5);
+        }
+        for node_type in [
+            NODE_TYPE_CREED_1,
+            NODE_TYPE_CREED_2,
+            NODE_TYPE_CREED_3,
+            NODE_TYPE_CREED_4,
+        ] {
+            assert_eq!(node(node_type).max_unlock(), 1);
+            assert!(node(node_type).is_extended_type());
+        }
+        assert_eq!(node(NODE_TYPE_CREED_1).type_name(), "Creed 1");
+        assert_eq!(node(NODE_TYPE_LUCK).type_name(), "Luck");
+    }
+
+    #[test]
+    fn catalog_round_trips_with_trailing_images() {
+        let texts = |value: &str| vec![value.to_string(); 13];
+        let catalog = SkillTreeCatalog {
+            nodes: vec![
+                SkillNode {
+                    id: 0,
+                    name: "sword_1".to_string(),
+                    titles: texts("Class 1 Swordfighter"),
+                    descriptions: texts("Wield Swords."),
+                    base_descriptions: texts("Sword story."),
+                    node_type: 0,
+                    value: 1,
+                    cost: 1,
+                    parents: [16, -1],
+                    loc_x: -3.154_873_4,
+                    loc_y: -370.594,
+                    img: 6,
+                },
+                SkillNode {
+                    id: 1,
+                    name: "vit_1".to_string(),
+                    titles: texts("Vitality"),
+                    descriptions: texts("Gain Vitality."),
+                    base_descriptions: texts(""),
+                    node_type: NODE_TYPE_VIT,
+                    value: 1,
+                    cost: 1,
+                    parents: [-1, -1],
+                    loc_x: 10.0,
+                    loc_y: 20.0,
+                    img: 7,
+                },
+            ],
+            imgs: vec![
+                SkillImg {
+                    img: 10,
+                    loc_x: -2325.44,
+                    loc_y: -2103.7188,
+                    rotation: 0.0,
+                    scale_x: 1.6597,
+                    scale_y: 1.6597,
+                },
+                SkillImg {
+                    img: 17,
+                    loc_x: 12.5,
+                    loc_y: 34.5,
+                    rotation: 0.68,
+                    scale_x: 2.4,
+                    scale_y: 1.8,
+                },
+            ],
+        };
+        let bytes = catalog.to_bytes().unwrap();
+        let parsed = SkillTreeCatalog::from_bytes(&bytes).unwrap();
+        assert_eq!(parsed, catalog);
+        // Both variants must keep the image block, since enhanced files carry it too.
+        assert!(bytes.len() > 100);
+        assert_eq!(parsed.imgs.len(), 2);
     }
 }
