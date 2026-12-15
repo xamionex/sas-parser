@@ -1,0 +1,29 @@
+{
+  "value_expr": {
+    "kind": "binary",
+    "op": "mul",
+    "left": { "kind": "ident", "name": "lvl" },
+    "right": { "kind": "number", "value": 2.0 }
+  },
+  "hit_row": {
+    "damage_percent": 100.0,
+    "stagger_add": 0.0,
+    "stamina_cost": 12.0,
+    "stamina_cost_one_hand": 8.0,
+    "stamina_regen_freeze": 0.5
+  },
+  "creed_item": {
+    "id": 1,
+    "alt_monster_str": "_iron",
+    "consumables": ["roll", "mana_crystal", "buff_sanclit", "horn_sanc_will"]
+  },
+  "texture_entry": { "file": "spell_fire", "description": "Fire sheet" },
+  "spell_sheet": {
+    "texture": "spell_fire",
+    "fps": 12.0,
+    "looping": false,
+    "cells": [
+      { "name": "0", "x": 0, "y": 0, "width": 64, "height": 64, "origin_x": 32.0, "origin_y": 32.0 }
+    ]
+  }
+}

@@ -1,0 +1,434 @@
+//! Shared sidecar contract models used by Resalinated, the loaders and the save editor.
+//! Every file has a schema_version, deterministic BTreeMap ordering and defaults so older
+//! fixtures load without missing-field errors.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+pub const SIDECAR_SCHEMA_VERSION: u32 = 1;
+
+fn schema() -> u32 {
+    SIDECAR_SCHEMA_VERSION
+}
+
+/// Affix and rule value expression AST. The text parser/validator lives in the app/loader.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ValueExpr {
+    Number {
+        value: f64,
+    },
+    Bool {
+        value: bool,
+    },
+    Str {
+        value: String,
+    },
+    Ident {
+        name: String,
+    },
+    Unary {
+        op: String,
+        expr: Box<ValueExpr>,
+    },
+    Binary {
+        op: String,
+        left: Box<ValueExpr>,
+        right: Box<ValueExpr>,
+    },
+    Ternary {
+        cond: Box<ValueExpr>,
+        then_expr: Box<ValueExpr>,
+        else_expr: Box<ValueExpr>,
+    },
+    Call {
+        name: String,
+        #[serde(default)]
+        args: Vec<ValueExpr>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpellDefsFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub spells: BTreeMap<String, Value>,
+}
+
+impl Default for SpellDefsFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, spells: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpellScriptsFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub scripts: BTreeMap<String, Value>,
+}
+
+impl Default for SpellScriptsFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, scripts: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpellAssetsFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub sheets: BTreeMap<String, SpellSheet>,
+}
+
+impl Default for SpellAssetsFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, sheets: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpellSheet {
+    #[serde(default)]
+    pub texture: String,
+    #[serde(default = "default_fps")]
+    pub fps: f32,
+    #[serde(default)]
+    pub looping: bool,
+    #[serde(default)]
+    pub cells: Vec<SpellSheetCell>,
+}
+
+impl Default for SpellSheet {
+    fn default() -> Self {
+        Self { texture: String::new(), fps: 12.0, looping: false, cells: Vec::new() }
+    }
+}
+
+fn default_fps() -> f32 {
+    12.0
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SpellSheetCell {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub x: i32,
+    #[serde(default)]
+    pub y: i32,
+    #[serde(default)]
+    pub width: i32,
+    #[serde(default)]
+    pub height: i32,
+    #[serde(default)]
+    pub origin_x: f32,
+    #[serde(default)]
+    pub origin_y: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TextureListFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub textures: BTreeMap<String, TextureEntry>,
+}
+
+impl Default for TextureListFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, textures: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TextureEntry {
+    #[serde(default)]
+    pub file: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ItemExtFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub items: BTreeMap<String, ItemExt>,
+}
+
+impl Default for ItemExtFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, items: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ItemExt {
+    #[serde(default)]
+    pub fields: BTreeMap<String, Value>,
+    #[serde(default)]
+    pub affixes: Vec<AffixDef>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AffixDef {
+    #[serde(default)]
+    pub eid: String,
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub duration: String,
+    #[serde(default)]
+    pub property: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CharacterSheetFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub groups: BTreeMap<String, BTreeMap<String, Value>>,
+}
+
+impl Default for CharacterSheetFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, groups: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GlobalsFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub groups: BTreeMap<String, Value>,
+}
+
+impl Default for GlobalsFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, groups: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HitTableFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub triggers: BTreeMap<String, HitRow>,
+}
+
+impl Default for HitTableFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, triggers: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HitRow {
+    #[serde(default)]
+    pub damage_percent: f32,
+    #[serde(default)]
+    pub stagger_add: f32,
+    #[serde(default)]
+    pub stamina_cost: f32,
+    #[serde(default)]
+    pub stamina_cost_one_hand: f32,
+    #[serde(default)]
+    pub stamina_regen_freeze: f32,
+}
+
+impl Default for HitRow {
+    fn default() -> Self {
+        Self {
+            damage_percent: 100.0,
+            stagger_add: 0.0,
+            stamina_cost: 0.0,
+            stamina_cost_one_hand: 0.0,
+            stamina_regen_freeze: 0.0,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CreedItemsFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub creeds: BTreeMap<String, CreedItem>,
+}
+
+impl Default for CreedItemsFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, creeds: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CreedItem {
+    #[serde(default)]
+    pub id: i32,
+    #[serde(default)]
+    pub alt_monster_str: String,
+    #[serde(default)]
+    pub consumables: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LetterScalingFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub entries: BTreeMap<String, f32>,
+}
+
+impl Default for LetterScalingFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, entries: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LootUpgradesFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub groups: BTreeMap<String, Value>,
+}
+
+impl Default for LootUpgradesFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, groups: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RandomizerFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub seed: Option<i64>,
+    #[serde(default)]
+    pub settings: BTreeMap<String, Value>,
+}
+
+impl Default for RandomizerFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, seed: None, settings: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MapSidecarFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub maps: BTreeMap<String, String>,
+}
+
+impl Default for MapSidecarFile {
+    fn default() -> Self {
+        Self { schema_version: SIDECAR_SCHEMA_VERSION, maps: BTreeMap::new() }
+    }
+}
+
+/// Merge a map sidecar: later entries replace earlier ones and empty values remove them.
+pub fn merge_map<T: Clone>(
+    base: &mut BTreeMap<String, T>,
+    overlay: &BTreeMap<String, T>,
+    empty: impl Fn(&T) -> bool,
+) {
+    for (key, value) in overlay {
+        if empty(value) {
+            base.remove(key);
+        } else {
+            base.insert(key.clone(), value.clone());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn value_expr_round_trips_nested_ast() {
+        let expr = ValueExpr::Binary {
+            op: "add".into(),
+            left: Box::new(ValueExpr::Ident { name: "lvl".into() }),
+            right: Box::new(ValueExpr::Ternary {
+                cond: Box::new(ValueExpr::Binary {
+                    op: "gt".into(),
+                    left: Box::new(ValueExpr::Call { name: "str".into(), args: vec![] }),
+                    right: Box::new(ValueExpr::Number { value: 10.0 }),
+                }),
+                then_expr: Box::new(ValueExpr::Number { value: 1.0 }),
+                else_expr: Box::new(ValueExpr::Call {
+                    name: "clamp".into(),
+                    args: vec![ValueExpr::Number { value: 0.0 }],
+                }),
+            }),
+        };
+        let json = serde_json::to_string(&expr).unwrap();
+        assert_eq!(serde_json::from_str::<ValueExpr>(&json).unwrap(), expr);
+    }
+
+    #[test]
+    fn all_sidecars_round_trip_with_defaults() {
+        macro_rules! round_trip {
+            ($ty:ty) => {{
+                let value = <$ty>::default();
+                let json = serde_json::to_string(&value).unwrap();
+                let parsed: $ty = serde_json::from_str(&json).unwrap();
+                assert_eq!(parsed, value);
+            }};
+        }
+        round_trip!(SpellDefsFile);
+        round_trip!(SpellScriptsFile);
+        round_trip!(SpellAssetsFile);
+        round_trip!(TextureListFile);
+        round_trip!(ItemExtFile);
+        round_trip!(CharacterSheetFile);
+        round_trip!(GlobalsFile);
+        round_trip!(HitTableFile);
+        round_trip!(CreedItemsFile);
+        round_trip!(LetterScalingFile);
+        round_trip!(LootUpgradesFile);
+        round_trip!(RandomizerFile);
+        round_trip!(MapSidecarFile);
+    }
+
+    #[test]
+    fn frozen_contract_fixture_matches_models() {
+        let value: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/sidecar_contract.json")).unwrap();
+        let expr: ValueExpr = serde_json::from_value(value["value_expr"].clone()).unwrap();
+        assert!(matches!(expr, ValueExpr::Binary { .. }));
+        let row: HitRow = serde_json::from_value(value["hit_row"].clone()).unwrap();
+        assert_eq!(row.stamina_cost, 12.0);
+        let creed: CreedItem = serde_json::from_value(value["creed_item"].clone()).unwrap();
+        assert_eq!(creed.id, 1);
+        assert_eq!(creed.consumables.len(), 4);
+        let entry: TextureEntry = serde_json::from_value(value["texture_entry"].clone()).unwrap();
+        assert_eq!(entry.file, "spell_fire");
+        let sheet: SpellSheet = serde_json::from_value(value["spell_sheet"].clone()).unwrap();
+        assert_eq!(sheet.cells[0].width, 64);
+    }
+
+    #[test]
+    fn merge_map_removes_empty_entries() {
+        let mut base = BTreeMap::new();
+        base.insert("a".to_string(), 1);
+        let mut overlay = BTreeMap::new();
+        overlay.insert("a".to_string(), 0);
+        overlay.insert("b".to_string(), 2);
+        merge_map(&mut base, &overlay, |v| *v == 0);
+        assert!(!base.contains_key("a"));
+        assert_eq!(base.get("b"), Some(&2));
+    }
+}

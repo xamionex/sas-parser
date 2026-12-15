@@ -39,6 +39,7 @@ pub mod loot_names;
 pub mod map;
 pub mod monster_catalog;
 pub mod sas1;
+pub mod sidecars;
 pub mod skilltree;
 mod utils;
 pub mod xnb_loader;
