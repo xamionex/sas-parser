@@ -230,16 +230,12 @@ impl Default for HitTableFile {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct HitRow {
-    #[serde(default)]
     pub damage_percent: f32,
-    #[serde(default)]
     pub stagger_add: f32,
-    #[serde(default)]
     pub stamina_cost: f32,
-    #[serde(default)]
     pub stamina_cost_one_hand: f32,
-    #[serde(default)]
     pub stamina_regen_freeze: f32,
 }
 
