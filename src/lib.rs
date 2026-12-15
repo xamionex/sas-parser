@@ -40,6 +40,7 @@ pub mod map;
 pub mod monster_catalog;
 pub mod sas1;
 pub mod sidecars;
+pub mod sjson;
 pub mod skilltree;
 mod utils;
 pub mod value_expr;
