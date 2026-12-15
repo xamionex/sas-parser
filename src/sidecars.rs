@@ -194,7 +194,7 @@ pub struct CharacterSheetFile {
     #[serde(default = "schema")]
     pub schema_version: u32,
     #[serde(default)]
-    pub groups: BTreeMap<String, BTreeMap<String, Value>>,
+    pub groups: BTreeMap<String, Value>,
 }
 
 impl Default for CharacterSheetFile {
@@ -461,6 +461,22 @@ mod tests {
         assert_eq!(group.materials[1].req_count, 2);
         assert_eq!(group.materials[1].salt_cost, 500);
         assert_eq!(group.items, vec!["sword"]);
+    }
+
+    #[test]
+    fn character_sheet_groups_accept_objects_arrays_and_nested_points() {
+        let json = r#"{
+            "schema_version": 1,
+            "groups": {
+                "charStats": { "health": 120.0 },
+                "deathRespawn": { "Respawn_StartingLocation": { "X": 1.0, "Y": 2.0 } },
+                "charAffixes": [{ "eid": "NONE", "value": "0" }]
+            }
+        }"#;
+        let sheet: CharacterSheetFile = serde_json::from_str(json).unwrap();
+        assert_eq!(sheet.groups["charStats"]["health"], 120.0);
+        assert_eq!(sheet.groups["deathRespawn"]["Respawn_StartingLocation"]["X"], 1.0);
+        assert_eq!(sheet.groups["charAffixes"][0]["eid"], "NONE");
     }
 
     #[test]
