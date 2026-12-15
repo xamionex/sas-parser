@@ -151,6 +151,8 @@ pub struct TextureEntry {
     pub file: String,
     #[serde(default)]
     pub description: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sprite_reference: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
