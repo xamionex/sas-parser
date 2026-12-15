@@ -1,5 +1,6 @@
 //! Salt and Sanctuary save, catalog, skill tree, cosmetic and sprite formats.
 pub mod catalog;
+pub mod charclass;
 pub mod char_def;
 pub mod cosmetics;
 pub mod dialog;

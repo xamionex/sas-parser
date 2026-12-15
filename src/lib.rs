@@ -30,6 +30,7 @@ macro_rules! log_monster {
     };
 }
 
+pub mod charclass_sas2;
 pub mod cosmetics;
 pub mod dialog;
 pub mod game;
