@@ -298,12 +298,40 @@ pub struct LootUpgradesFile {
     #[serde(default = "schema")]
     pub schema_version: u32,
     #[serde(default)]
-    pub groups: BTreeMap<String, Value>,
+    pub groups: BTreeMap<String, LootUpgradeGroup>,
 }
 
 impl Default for LootUpgradesFile {
     fn default() -> Self {
         Self { schema_version: SIDECAR_SCHEMA_VERSION, groups: BTreeMap::new() }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct LootUpgradeGroup {
+    #[serde(default)]
+    pub materials: Vec<LootUpgradeMaterial>,
+    #[serde(default)]
+    pub items: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LootUpgradeMaterial {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default = "default_req_count", alias = "reqCount")]
+    pub req_count: i32,
+    #[serde(default, alias = "saltCost")]
+    pub salt_cost: i32,
+}
+
+fn default_req_count() -> i32 {
+    1
+}
+
+impl Default for LootUpgradeMaterial {
+    fn default() -> Self {
+        Self { name: String::new(), req_count: default_req_count(), salt_cost: 0 }
     }
 }
 
@@ -418,6 +446,23 @@ mod tests {
         assert_eq!(entry.file, "spell_fire");
         let sheet: SpellSheet = serde_json::from_value(value["spell_sheet"].clone()).unwrap();
         assert_eq!(sheet.cells[0].width, 64);
+    }
+
+    #[test]
+    fn loot_upgrade_group_parses_materials_and_item_targets() {
+        let json = r#"{
+            "materials": [
+                { "name": "white_spark", "reqCount": 1, "saltCost": 250 },
+                { "name": "white_flame", "req_count": 2, "saltCost": 500 }
+            ],
+            "items": ["sword"]
+        }"#;
+        let group: LootUpgradeGroup = serde_json::from_str(json).unwrap();
+        assert_eq!(group.materials.len(), 2);
+        assert_eq!(group.materials[0].req_count, 1);
+        assert_eq!(group.materials[1].req_count, 2);
+        assert_eq!(group.materials[1].salt_cost, 500);
+        assert_eq!(group.items, vec!["sword"]);
     }
 
     #[test]

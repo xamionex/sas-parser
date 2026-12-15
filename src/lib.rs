@@ -42,6 +42,7 @@ pub mod sas1;
 pub mod sidecars;
 pub mod skilltree;
 mod utils;
+pub mod value_expr;
 pub mod xnb_loader;
 
 pub mod char_def;

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    { "expr": "2 + 3 * 4", "context": {}, "expected": 14.0 },
+    { "expr": "(2 + 3) * 4", "context": {}, "expected": 20.0 },
+    { "expr": "lvl * 2 + str", "context": { "lvl": 5, "str": 12 }, "expected": 22.0 },
+    { "expr": "clamp(str * 2, 0, 20)", "context": { "str": 12 }, "expected": 20.0 },
+    { "expr": "lvl >= 5 and str < 20", "context": { "lvl": 5, "str": 12 }, "expected": 1.0 },
+    { "expr": "lvl >= 5 ? 10 : 20", "context": { "lvl": 4 }, "expected": 20.0 },
+    { "expr": "not (lvl == 5)", "context": { "lvl": 5 }, "expected": 0.0 },
+    { "expr": "min(lvl, 3) + max(str, 10)", "context": { "lvl": 5, "str": 7 }, "expected": 13.0 },
+    { "expr": "mystery + 1", "context": {}, "error_contains": "unknown keyword 'mystery'" },
+    { "expr": "1 / 0", "context": {}, "error_contains": "division by zero" },
+    { "expr": "2 +", "context": {}, "error_contains": "unexpected token" }
+  ]
+}
