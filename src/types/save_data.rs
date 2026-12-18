@@ -44,7 +44,9 @@ impl SaveData {
         let is_mod = raw_version > 100;
         let data_len = data.len() - 4; // total data after version
         let hash_len = if base_version >= 18 { 16 } else { 0 };
-        let payload_len = data_len - hash_len;
+        let payload_len = data_len
+            .checked_sub(hash_len)
+            .ok_or_else(|| SaveError::InvalidData("Save file is too short".into()))?;
 
         let mut data_part = data[4..4 + payload_len].to_vec();
         let hash_part = if hash_len > 0 {
