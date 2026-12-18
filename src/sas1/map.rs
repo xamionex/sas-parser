@@ -96,7 +96,7 @@ pub struct Sas1Map {
     pub area: Vec<u8>,
     pub sequences: Vec<MapSequence>,
     /// Stale bytes after the sequence list left by MapEdit's non-truncating writer. The game
-    /// ignores them; the editor clears them on the first edit save.
+    /// ignores them; they are kept so an unchanged map saves back byte for byte.
     pub trailing: Vec<u8>,
 }
 
