@@ -5,6 +5,7 @@ pub mod char_def;
 pub mod cosmetics;
 pub mod dialog;
 pub mod loot_names;
+pub mod map;
 pub mod names;
 pub mod progression;
 pub mod save_data;
