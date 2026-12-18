@@ -333,6 +333,36 @@ impl Default for LootUpgradeMaterial {
     }
 }
 
+/// SaS2 per subtype overrides. A missing field keeps the game's value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct WeaponClass {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamina_cost: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub poise_damage: Option<f32>,
+}
+
+/// `weapons` is keyed by weapon subtype number or "unarmed", `ranged` by ranged subtype number.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WeaponClassesFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub weapons: BTreeMap<String, WeaponClass>,
+    #[serde(default)]
+    pub ranged: BTreeMap<String, WeaponClass>,
+}
+
+impl Default for WeaponClassesFile {
+    fn default() -> Self {
+        Self {
+            schema_version: SIDECAR_SCHEMA_VERSION,
+            weapons: BTreeMap::new(),
+            ranged: BTreeMap::new(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RandomizerFile {
     #[serde(default = "schema")]
@@ -426,6 +456,7 @@ mod tests {
         round_trip!(LetterScalingFile);
         round_trip!(LootUpgradesFile);
         round_trip!(RandomizerFile);
+        round_trip!(WeaponClassesFile);
         round_trip!(MapSidecarFile);
     }
 
