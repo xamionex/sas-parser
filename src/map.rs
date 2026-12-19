@@ -1,6 +1,6 @@
 use crate::subflags::SubFlagDefCatalog;
 use crate::utils::{SaveError, read_string, write_string};
-use crate::xtexture::MasterTextures;
+use crate::xtexture::{MasterTextures, XTextureRaw};
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 use std::io::{Cursor, Write};
 
@@ -104,6 +104,14 @@ impl MapData {
         master: &MasterTextures,
         flag_defs: &SubFlagDefCatalog,
     ) -> Result<Self, SaveError> {
+        // Unknown textures are taken to have no extra fields.
+        Self::load_with(data, &|texture, idx| {
+            master.get(texture).map_or(0, |sheet| flag_count(sheet, idx, flag_defs))
+        })
+    }
+
+    /// Like [`Self::load_from_bytes`], with `flag_count` telling how many text and number pairs a texture and cell store.
+    pub fn load_with(data: &[u8], flag_count: &dyn Fn(&str, i32) -> usize) -> Result<Self, SaveError> {
         let mut r = Cursor::new(data);
         let r = &mut r;
         let mut map = MapData {
@@ -113,7 +121,7 @@ impl MapData {
         };
         for _ in 0..LAYERS - 1 {
             let count = read_count(r, "seg")?;
-            let segs = (0..count).map(|_| read_seg(r, master, flag_defs));
+            let segs = (0..count).map(|_| read_seg(r, flag_count));
             map.layers.push(segs.collect::<Result<_, _>>()?);
         }
         for _ in 0..read_count(r, "entity")? {
@@ -267,11 +275,7 @@ fn write_sequence(out: &mut Vec<u8>, sequence: &MapSequence) -> Result<(), SaveE
 }
 
 /// Number of text and number pairs stored after a seg, following the game's Seg.Read.
-fn flag_count(texture: &str, idx: i32, master: &MasterTextures, flag_defs: &SubFlagDefCatalog) -> usize {
-    // Unknown textures are taken to have no extra fields.
-    let Some(tex) = master.get(texture) else {
-        return 0;
-    };
+pub fn flag_count(tex: &XTextureRaw, idx: i32, flag_defs: &SubFlagDefCatalog) -> usize {
     match tex.texture_type {
         3 => 1,
         2 => {
@@ -301,11 +305,7 @@ fn flag_count(texture: &str, idx: i32, master: &MasterTextures, flag_defs: &SubF
 }
 
 /// Read one visual-layer seg, replicating the game's Seg.Read layout.
-fn read_seg(
-    r: &mut Cursor<&[u8]>,
-    master: &MasterTextures,
-    flag_defs: &SubFlagDefCatalog,
-) -> Result<MapSeg, SaveError> {
+fn read_seg(r: &mut Cursor<&[u8]>, flag_count: &dyn Fn(&str, i32) -> usize) -> Result<MapSeg, SaveError> {
     let mut seg = MapSeg {
         idx: r.read_i32::<LittleEndian>()?,
         loc: read_vec2(r)?,
@@ -315,7 +315,7 @@ fn read_seg(
         flip: r.read_u8()?,
         flags: Vec::new(),
     };
-    for _ in 0..flag_count(&seg.texture, seg.idx, master, flag_defs) {
+    for _ in 0..flag_count(&seg.texture, seg.idx) {
         seg.flags.push((read_string(r)?, r.read_i32::<LittleEndian>()?));
     }
     Ok(seg)

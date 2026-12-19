@@ -38,8 +38,10 @@ pub struct MapSeg {
     pub scale_x: f32,
     pub scale_y: f32,
     pub texture: String,
-    /// Present when the texture layout requires the flag pair, see [`seg_has_flags`].
-    pub flags: Option<SegFlags>,
+    /// SaS2 only. Not 0 draws the sprite mirrored.
+    pub flip: u8,
+    /// SaS1 stores one pair when the texture layout requires it, see [`seg_has_flags`]. SaS2 cells can store several.
+    pub flags: Vec<SegFlags>,
 }
 
 /// One entity on layer 19 (monster catalog index, facing and script).
@@ -217,12 +219,12 @@ impl Sas1Map {
                 let has_flags = seg_has_flags(sheets, &texture, idx)
                     .map_err(|error| SaveError::InvalidData(format!("layer {layer}: {error}")))?;
                 let flags = if has_flags {
-                    Some(SegFlags {
+                    vec![SegFlags {
                         str_flag: read_string(&mut r)?,
                         int_flag: r.read_i32::<LittleEndian>()?,
-                    })
+                    }]
                 } else {
-                    None
+                    Vec::new()
                 };
                 segs.push(MapSeg {
                     idx,
@@ -232,6 +234,7 @@ impl Sas1Map {
                     scale_x,
                     scale_y,
                     texture,
+                    flip: 0,
                     flags,
                 });
             }
@@ -298,7 +301,7 @@ impl Sas1Map {
                 out.write_f32::<LittleEndian>(seg.scale_x)?;
                 out.write_f32::<LittleEndian>(seg.scale_y)?;
                 write_string(&mut out, &seg.texture)?;
-                if let Some(flags) = &seg.flags {
+                for flags in &seg.flags {
                     write_string(&mut out, &flags.str_flag)?;
                     out.write_i32::<LittleEndian>(flags.int_flag)?;
                 }
@@ -356,11 +359,8 @@ impl Sas1Map {
             for (seg_index, seg) in layer.iter_mut().enumerate() {
                 let needs = seg_has_flags(sheets, &seg.texture, seg.idx)
                     .map_err(|error| format!("layer {layer_index} seg {seg_index}: {error}"))?;
-                if needs && seg.flags.is_none() {
-                    seg.flags = Some(SegFlags::default());
-                    changed += 1;
-                } else if !needs && seg.flags.is_some() {
-                    seg.flags = None;
+                if seg.flags.len() != usize::from(needs) {
+                    seg.flags.resize(usize::from(needs), SegFlags::default());
                     changed += 1;
                 }
             }
@@ -533,21 +533,21 @@ mod tests {
             scale_x: 1.0,
             scale_y: 1.0,
             texture: "plain".into(),
-            flags: None,
+            ..Default::default()
         });
         map.layers[7].push(MapSeg {
             idx: 1,
             texture: "map".into(),
-            flags: Some(SegFlags {
+            flags: vec![SegFlags {
                 str_flag: "door".into(),
                 int_flag: 3,
-            }),
+            }],
             ..Default::default()
         });
         map.layers[18].push(MapSeg {
             idx: 0,
             texture: "smash".into(),
-            flags: Some(SegFlags::default()),
+            flags: vec![SegFlags::default()],
             ..Default::default()
         });
         map.entities.push(MapEntity {
@@ -634,8 +634,8 @@ mod tests {
         map.layers[0][0].texture = "smash".into();
         map.layers[7][0].idx = 0;
         assert_eq!(map.sync_seg_flags(&catalog).unwrap(), 2);
-        assert!(map.layers[0][0].flags.is_some());
-        assert!(map.layers[7][0].flags.is_none());
+        assert_eq!(map.layers[0][0].flags.len(), 1);
+        assert!(map.layers[7][0].flags.is_empty());
         map.resize(4, 2);
         assert_eq!(map.collision.len(), 8);
         assert_eq!(map.collision[1], 1);
