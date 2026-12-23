@@ -23,7 +23,8 @@ from the save header or the game folder layout and exposes both models without l
 ## Salt and Sacrifice
 
 - Versioned, hashed and XOR-obfuscated saves, including modded and salt-guard variants.
-- Loot (`Loot/data/loot.zls`), monster (`Monsters/data/monsters.zms`), dialog and map data.
+- Loot (`Loot/data/loot.zls`), monster (`Monsters/data/monsters.zms`), dialog, mission
+  (`Missions/data/missions.zms`, read only) and map data.
 - `Content/gfx/master.zcm` with subflags, character definitions and skill trees.
 - Cosmetic catalogs and the existing monster sprite assembly used by the editor.
 

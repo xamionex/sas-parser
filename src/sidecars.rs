@@ -363,6 +363,60 @@ impl Default for WeaponClassesFile {
     }
 }
 
+/// One mage slot of a SaS2 mission. A missing field keeps the game's value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MageSlot {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<i32>,
+    /// The slot spawns nothing. Ignored for the mage a hunt needs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambush_summon: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ambush_rage: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eye_seeker: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heart_seeker: Option<bool>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MageMission {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Keyed by the position of the mage in the mission.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub targets: BTreeMap<usize, MageSlot>,
+}
+
+/// SaS2 mage replacements. `missions` is keyed by mission name, `minions_from` maps a mage to the mage whose minions it summons.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MageSpawnsFile {
+    #[serde(default = "schema")]
+    pub schema_version: u32,
+    #[serde(default)]
+    pub missions: BTreeMap<String, MageMission>,
+    #[serde(default)]
+    pub minions_from: BTreeMap<String, String>,
+}
+
+impl Default for MageSpawnsFile {
+    fn default() -> Self {
+        Self {
+            schema_version: SIDECAR_SCHEMA_VERSION,
+            missions: BTreeMap::new(),
+            minions_from: BTreeMap::new(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RandomizerFile {
     #[serde(default = "schema")]
@@ -457,6 +511,7 @@ mod tests {
         round_trip!(LootUpgradesFile);
         round_trip!(RandomizerFile);
         round_trip!(WeaponClassesFile);
+        round_trip!(MageSpawnsFile);
         round_trip!(MapSidecarFile);
     }
 
