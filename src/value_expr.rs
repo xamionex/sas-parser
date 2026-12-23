@@ -13,7 +13,8 @@ pub const KNOWN_KEYWORDS: &[&str] = &[
     "fists", "fire", "light", "poison", "holy", "arcane", "dagger", "sword", "hammer", "axe",
     "spear", "halberd", "greatsword", "greathammer", "bow", "crossbow", "staff", "whip", "greataxe",
     "poleaxe", "flintlock", "torch", "wand", "greatscissor", "gunblade", "whipsword", "longsword",
-    "chainwhip", "true", "false",
+    "chainwhip", "shield", "pistol", "scissor", "greatweap", "sword_class", "berserk_class",
+    "macefighter_class", "spear_class", "whip_class", "marksman_class", "true", "false",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
