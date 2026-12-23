@@ -5,11 +5,15 @@
 use crate::sidecars::ValueExpr;
 use std::collections::BTreeMap;
 
+#[rustfmt::skip]
 pub const KNOWN_KEYWORDS: &[&str] = &[
-    "lvl", "str", "end", "dex", "will", "mag", "wis", "scalem", "scalew", "eqp", "xhp", "hp",
-    "xmp", "mp", "xsp", "sp", "fat", "wds", "cpt", "salt", "gold", "weapon", "mainrank",
-    "element", "brand", "nobal", "corrupt", "softcap", "vit", "luck", "vala", "valb", "true",
-    "false",
+    "lvl", "str", "end", "dex", "will", "mag", "wis", "scalem", "scalew", "eqp", "xhp", "hp", "xmp",
+    "mp", "xsp", "sp", "fat", "wds", "cpt", "salt", "gold", "weapon", "mainrank", "element",
+    "brand", "nobal", "corrupt", "softcap", "vit", "luck", "vala", "valb", "stamina", "twohanded",
+    "fists", "fire", "light", "poison", "holy", "arcane", "dagger", "sword", "hammer", "axe",
+    "spear", "halberd", "greatsword", "greathammer", "bow", "crossbow", "staff", "whip", "greataxe",
+    "poleaxe", "flintlock", "torch", "wand", "greatscissor", "gunblade", "whipsword", "longsword",
+    "chainwhip", "true", "false",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
