@@ -396,6 +396,36 @@ pub struct MageMission {
     pub targets: BTreeMap<usize, MageSlot>,
 }
 
+/// Change to one of the mages the SaS2 gauntlet draws from.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct GauntletMage {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mage: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off: bool,
+    /// In the pool without its named hunt.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub always: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MageGauntlet {
+    /// Keyed by the vanilla mage.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pool: BTreeMap<String, GauntletMage>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<String>,
+    /// Start tier to the fixed mages of its rounds, both counted from 0.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tiers: BTreeMap<i32, BTreeMap<usize, String>>,
+}
+
+impl MageGauntlet {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 /// SaS2 mage replacements. `missions` is keyed by mission name, `minions_from` maps a mage to the mage whose minions it summons.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MageSpawnsFile {
@@ -405,6 +435,8 @@ pub struct MageSpawnsFile {
     pub missions: BTreeMap<String, MageMission>,
     #[serde(default)]
     pub minions_from: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "MageGauntlet::is_empty")]
+    pub gauntlet: MageGauntlet,
 }
 
 impl Default for MageSpawnsFile {
@@ -413,6 +445,7 @@ impl Default for MageSpawnsFile {
             schema_version: SIDECAR_SCHEMA_VERSION,
             missions: BTreeMap::new(),
             minions_from: BTreeMap::new(),
+            gauntlet: MageGauntlet::default(),
         }
     }
 }
