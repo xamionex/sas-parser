@@ -125,31 +125,31 @@ impl DialogCatalog {
     }
 }
 
-/// Nodes whose store script differs from vanilla, grouped by NPC. Only shop-relevant data is kept;
-/// the preset sidecar uses this to restore merchant stock on top of the game's own dialog.
-pub fn store_script_delta(vanilla: &DialogCatalog, working: &DialogCatalog) -> DialogCatalog {
+/// Every node of `working` that is new or differs from `vanilla`.
+/// The raw scripts only record line separators, so a difference there does not count.
+pub fn dialog_delta(vanilla: &DialogCatalog, working: &DialogCatalog) -> DialogCatalog {
+    let plain = |node: &DialogNode| DialogNode {
+        give_script_raw: String::new(),
+        store_script_raw: String::new(),
+        ..node.clone()
+    };
     let mut delta = DialogCatalog::default();
     for npc in &working.npcs {
-        let vanilla_npc = vanilla.find_npc(&npc.name);
-        let mut changed_nodes = Vec::new();
-        for node in &npc.nodes {
-            let changed = match vanilla_npc {
-                Some(vanilla_npc) => vanilla_npc
-                    .nodes
-                    .iter()
-                    .find(|candidate| candidate.name == node.name)
-                    .map(|candidate| candidate.store_script != node.store_script)
-                    .unwrap_or(true),
-                None => true,
-            };
-            if changed {
-                changed_nodes.push(node.clone());
-            }
-        }
-        if !changed_nodes.is_empty() {
+        let known = vanilla.find_npc(&npc.name);
+        let nodes: Vec<DialogNode> = npc
+            .nodes
+            .iter()
+            .filter(|node| {
+                known
+                    .and_then(|npc| npc.nodes.iter().find(|known| known.name == node.name))
+                    .is_none_or(|known| plain(known) != plain(node))
+            })
+            .cloned()
+            .collect();
+        if !nodes.is_empty() {
             delta.npcs.push(NpcDialog {
                 name: npc.name.clone(),
-                nodes: changed_nodes,
+                nodes,
             });
         }
     }
@@ -337,11 +337,11 @@ mod tests {
     }
 
     #[test]
-    fn delta_only_contains_changed_store_scripts() {
+    fn delta_only_contains_changed_nodes() {
         let vanilla = catalog();
         let mut working = vanilla.clone();
         working.npcs[0].nodes[0].store_script.push("2:sword".into());
-        let delta = store_script_delta(&vanilla, &working);
+        let delta = dialog_delta(&vanilla, &working);
         assert_eq!(delta.npcs.len(), 1);
         assert_eq!(delta.npcs[0].nodes.len(), 1);
         assert_eq!(delta.npcs[0].nodes[0].name, "store");
@@ -352,5 +352,11 @@ mod tests {
             merged.npcs[0].nodes[0].store_script,
             working.npcs[0].nodes[0].store_script
         );
+
+        let mut working = vanilla.clone();
+        working.npcs[0].nodes[0].store_script_raw.clear();
+        assert!(dialog_delta(&vanilla, &working).npcs.is_empty());
+        working.npcs[0].nodes[0].text[0] = "New text".into();
+        assert_eq!(dialog_delta(&vanilla, &working).npcs[0].nodes.len(), 1);
     }
 }
